@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Konsisten</title>
+<meta name="description" content="Jadwal dan kebiasaan harian." />
+<meta name="theme-color" content="#F7F6FA" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#14121F" media="(prefers-color-scheme: dark)" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" href="icon-192.png" />
+<link rel="apple-touch-icon" href="apple-touch-icon.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="Konsisten" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{--bg:#F7F6FA;--surface:#FFFFFF;--ink:#1B1728;--muted:#635C76;--faint:#8D86A0;--line:#E1DDEA;--soft:#ECE9F3;--brand:#5B41A6;--on:#FFFFFF;--tint:#E9E3F8;--flame:#9A560A;--done:#1C7A57;--done-on:#FFFFFF;--bad:#B23A4F;--bad-bg:#FBE8EB;--h1:#D9CFF1;--h2:#B29EE0;--h3:#8A6FCB;--bar:rgba(247,246,250,.94);--navh:58px}
+  @media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#14121F;--surface:#1F1B2E;--ink:#F1EDF8;--muted:#A9A1C0;--faint:#857D9E;--line:#322C47;--soft:#282339;--brand:#BBA8F3;--on:#1A1430;--tint:#342B52;--flame:#FFB366;--done:#62D3AB;--done-on:#0E1A15;--bad:#F2909F;--bad-bg:#3B202A;--h1:#3A3159;--h2:#5D4C92;--h3:#8C76CC;--bar:rgba(20,18,31,.94)}}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{font-family:"Plus Jakarta Sans",system-ui,-apple-system,sans-serif;font-weight:500;font-variant-numeric:tabular-nums;background:var(--bg);color:var(--ink);line-height:1.4;-webkit-font-smoothing:antialiased}
+  button,input,textarea{font:inherit;color:inherit}
+  button{border:0;background:transparent;cursor:pointer;text-align:left}
+  :focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+  #app{max-width:520px;margin:0 auto;min-height:100vh;padding:calc(8px + env(safe-area-inset-top)) 20px calc(var(--navh) + env(safe-area-inset-bottom) + 28px)}
+  .page{display:none}.page.on{display:block}
+  h1{font-size:22px;font-weight:700;letter-spacing:-.02em;padding:12px 0 16px}
+  h2{font-size:15px;font-weight:700;margin:28px 0 6px}
+  .sub{font-size:13px;color:var(--muted)}
+  /* tanggal */
+  .dhead{display:flex;align-items:center;justify-content:space-between;min-height:48px}
+  .mbtn{font-size:18px;font-weight:700;letter-spacing:-.01em;min-height:44px;display:flex;align-items:center;gap:6px}
+  .mbtn i{font-style:normal;font-size:12px;color:var(--muted);transition:transform .18s}.mbtn[aria-expanded=true] i{transform:rotate(180deg)}
+  .dnav{display:flex;align-items:center;margin-right:-10px}.dnav button{min-width:40px;height:44px;font-size:21px;text-align:center}
+  .dnav .now{font-size:14px;font-weight:600;color:var(--brand);padding:0 10px}
+  .strip,.mgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+  .dc{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:60px;border-radius:12px;font-size:17px;font-weight:600;text-align:center}
+  .dc small{font-size:12px;font-weight:500;color:var(--muted)}
+  .dc.today{color:var(--brand)}.dc.today small{color:var(--brand)}
+  .dc.sel{background:var(--brand);color:var(--on)}.dc.sel small{color:inherit}
+  .dc .dot{width:5px;height:5px;border-radius:50%;background:transparent}.dc .dot.on{background:var(--brand)}.dc.sel .dot.on{background:var(--on)}
+  .mgrid .dc{min-height:46px;font-size:15px;gap:2px}.mgrid .dow{font-size:12px;color:var(--muted);text-align:center;padding:4px 0}
+  /* ketik cepat */
+  .qbox{position:relative;margin-top:14px}
+  .qbox input{width:100%;border:2px solid var(--brand);border-radius:16px;background:var(--surface);font-size:18px;font-weight:600;padding:17px 46px 17px 16px;outline:0}
+  .qbox input::placeholder{color:var(--faint);font-weight:500}
+  .qbox input:focus{box-shadow:0 0 0 4px color-mix(in srgb,var(--brand) 18%,transparent)}
+  .qx{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;text-align:center;color:var(--muted);display:none}
+  .pv{padding:14px 2px 0}.pvt{font-size:21px;font-weight:700;letter-spacing:-.02em;overflow-wrap:anywhere;margin-bottom:10px}
+  .tags,.opts{display:flex;flex-wrap:wrap;gap:8px}
+  .tag,.opt{min-height:44px;padding:9px 13px;border-radius:10px;background:var(--soft);font-size:14px;font-weight:600;display:inline-flex;align-items:center}
+  .tag[aria-expanded=true]{background:var(--ink);color:var(--bg)}
+  .opt{background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);font-weight:500}.opt.on{box-shadow:inset 0 0 0 2px var(--brand);font-weight:700}
+  .panel{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+  .panel .opts+.opts,.panel .mc,.panel .trow+.opts,.panel .days{margin-top:10px}
+  .mc-h{display:flex;align-items:center;justify-content:space-between;font-weight:700;font-size:15px}.mc-h button{width:44px;height:44px;text-align:center;font-size:20px}
+  .mc .mgrid .dc{min-height:42px;font-size:14.5px}
+  .days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.days .opt{justify-content:center;padding:0}
+  .trow{display:flex;align-items:center;gap:10px}.trow input{flex:1;min-width:0;min-height:48px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:16px}
+  .warn{margin-top:12px;font-size:14px;color:var(--bad)}
+  .btn{width:100%;min-height:50px;border-radius:14px;background:var(--brand);color:var(--on);font-weight:700;font-size:15.5px;text-align:center;margin-top:16px;display:block;padding:13px}
+  .btn.line{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line);font-weight:600;font-size:14.5px;margin-top:10px;text-decoration:none}
+  .link{color:var(--brand);font-weight:600;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+  .ex{padding:12px 2px 0}.ex p{font-size:13px;color:var(--muted);margin-bottom:8px}
+  /* garis waktu */
+  .ad{display:flex;align-items:center;gap:12px;width:100%;border-top:1px solid var(--line);padding:4px 0;min-height:56px}.ad:first-child{border-top:0}
+  .ad .grow{flex:1;min-width:0;min-height:48px;display:flex;flex-direction:column;justify-content:center}
+  .t1{display:block;font-size:15.5px;font-weight:600;overflow-wrap:anywhere}.t2{display:block;font-size:13px;color:var(--muted);margin-top:1px}
+  .isdone .t1{color:var(--muted);text-decoration:line-through}
+  .tl{margin-top:6px}
+  .ev{display:grid;grid-template-columns:46px 14px 1fr;column-gap:12px;width:100%;position:relative}
+  .ev .tm{display:flex;flex-direction:column;justify-content:space-between;font-size:14px;font-weight:600;text-align:right;line-height:1}.ev .tm span+span{color:var(--muted);font-weight:500}
+  .rail{position:relative;display:flex;justify-content:center}
+  .rail::before{content:"";position:absolute;top:0;bottom:0;width:2px;background:var(--line)}
+  .seg{position:relative;width:10px;border-radius:6px;background:var(--brand);height:100%}.past .seg{background:var(--h2)}.dotn{position:relative;width:14px;height:14px;border-radius:50%;background:var(--brand)}
+  .ev .bd{padding:0 0 0;margin-top:-3px;min-width:0}
+  .live{color:var(--done);font-weight:600}
+  .gap{min-height:38px;align-items:center}.gap .bd{margin:0;font-size:13px;color:var(--faint)}.gap .rail{align-self:stretch}.gap .rail::before{background:repeating-linear-gradient(var(--line) 0 4px,transparent 4px 8px)}
+  .nowr .tm{color:var(--done);justify-content:center}.nowr .bd{margin:0;border-top:2px solid var(--done);align-self:center}.nowr .rail{align-items:center}.nowr .dotn{background:var(--done);width:10px;height:10px}
+  .none{color:var(--muted);font-size:14.5px;padding:10px 0 4px}
+  /* kebiasaan */
+  .hb{display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);min-height:62px}.hb:first-of-type{border-top:0}
+  .hb .em{font-size:20px;width:26px;text-align:center;flex:0 0 auto}
+  .hb .grow{flex:1;min-width:0;min-height:60px;display:flex;flex-direction:column;justify-content:center}
+  .ck{width:48px;height:48px;display:grid;place-items:center;margin-right:-10px;flex:0 0 auto}
+  .ck b{width:28px;height:28px;border-radius:50%;border:2px solid var(--faint);display:grid;place-items:center;color:transparent;transition:background .15s,transform .15s}.ck.sq b{border-radius:8px}
+  .ck svg{width:16px;height:16px}.ck[aria-pressed=true] b{background:var(--done);border-color:var(--done);color:var(--done-on)}.ck:active b{transform:scale(.88)}
+  .mini{font-size:13px;color:var(--muted);font-weight:600;min-height:44px;padding:0 6px;flex:0 0 auto}
+  .fl{color:var(--flame);font-weight:600}
+  .note{background:var(--tint);border-radius:12px;padding:6px 8px 6px 14px;margin-top:12px;display:flex;align-items:center;gap:8px;font-size:14px;width:100%;min-height:52px}.note .grow{flex:1;min-width:0}
+  .group{background:var(--surface);border-radius:14px;padding:0 16px;margin-bottom:14px}
+  /* progres */
+  .nums{display:flex;gap:24px;flex-wrap:wrap}.nums b{display:block;font-size:30px;font-weight:700;letter-spacing:-.03em;line-height:1.15}
+  .heat{display:flex;gap:4px;overflow-x:auto;padding:4px 0}.heat div{display:flex;flex-direction:column;gap:4px;flex:1}.heat i{display:block;width:100%;min-width:12px;aspect-ratio:1;border-radius:3px;background:var(--soft)}
+  .meter{height:8px;border-radius:9px;background:var(--soft);overflow:hidden;margin:8px 0 14px}.meter i{display:block;height:100%;background:var(--brand);border-radius:9px}
+  /* lembar bawah */
+  .scrim{position:fixed;inset:0;background:rgba(15,12,26,.5);opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}.scrim.on{opacity:1;pointer-events:auto}
+  .sheet{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;max-height:90vh;overflow-y:auto;background:var(--bg);border-radius:20px 20px 0 0;border-top:1px solid var(--line);padding:10px 20px calc(24px + env(safe-area-inset-bottom));transform:translateY(105%);visibility:hidden;transition:transform .24s cubic-bezier(.22,1,.36,1),visibility .24s;z-index:60}.sheet.on{transform:none;visibility:visible}
+  .shead{display:flex;align-items:center;gap:8px}.shead input{flex:1;min-width:0;border:0;border-bottom:2px solid transparent;background:transparent;font-size:21px;font-weight:700;letter-spacing:-.02em;padding:8px 0;outline:0}.shead input:focus{border-color:var(--brand)}
+  .shead button{width:44px;height:44px;text-align:center;margin-right:-10px;color:var(--muted)}
+  .sheet .sec{font-size:13px;color:var(--muted);margin:18px 0 8px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}.two .opt{justify-content:center;text-align:center}
+  .tf{width:100%;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:12px 14px;font-size:16px;outline:0}.tf:focus{border-color:var(--brand)}textarea.tf{min-height:70px;resize:vertical}
+  .del{color:var(--bad);font-weight:600;min-height:48px;width:100%;text-align:center;margin-top:6px}
+  .ems{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}.ems .opt{justify-content:center;font-size:20px;padding:0}
+  nav{position:fixed;left:0;right:0;bottom:0;background:var(--bar);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:30}
+  nav div{max-width:520px;margin:0 auto;display:flex;height:var(--navh)}
+  nav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;font-weight:600;color:var(--muted)}nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}nav .on{color:var(--brand)}
+  .toast{position:fixed;left:50%;bottom:calc(var(--navh) + env(safe-area-inset-bottom) + 14px);width:calc(100% - 32px);max-width:480px;transform:translate(-50%,24px);background:var(--ink);color:var(--bg);border-radius:12px;padding:6px 8px 6px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;min-height:54px;opacity:0;visibility:hidden;transition:.18s;z-index:70}.toast.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
+  .toast span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.toast button{font-weight:700;min-height:42px;padding:0 10px;text-decoration:underline;text-underline-offset:3px;flex:0 0 auto}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <section class="page on" id="p-day">
+    <div id="dHead"></div>
+    <div class="qbox"><input id="q" type="text" placeholder="rapat besok jam 9-10" aria-label="Tambah jadwal" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><button class="qx" id="qx" aria-label="Kosongkan">✕</button></div>
+    <div id="qv" aria-live="polite"></div>
+    <div id="dBody"></div>
+  </section>
+  <section class="page" id="p-hab">
+    <h1>Kebiasaan</h1>
+    <div class="qbox" style="margin-top:0"><input id="hq" type="text" placeholder="gym 4x seminggu" aria-label="Tambah kebiasaan" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"></div>
+    <div id="hv" aria-live="polite"></div>
+    <div id="hBody"></div>
+  </section>
+  <section class="page" id="p-prog"><h1>Progres</h1><div id="pBody"></div></section>
+</div>
+<nav><div id="nav"></div></nav>
+<div class="toast" id="toast" role="status"></div>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+<input type="file" id="importer" accept="application/json,.json" style="display:none" />
+<script>
+const I={
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+};
+/* storage — saved on this device (localStorage), with in-memory fallback */
+const KEY='konsisten_v2';
+let mem=null;
+function load(){ try{ const r=localStorage.getItem(KEY); if(r) return JSON.parse(r); }catch(e){} return mem; }
+function save(){ mem=state; try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+function exportData(){
+  try{ const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
+    const url=URL.createObjectURL(blob); const a=document.createElement('a');
+    a.href=url; a.download='konsisten-cadangan-'+todayISO()+'.json';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+    toast('Cadangan diunduh'); }catch(e){ toast('Gagal mengekspor'); }
+}
+function importData(file){
+  const r=new FileReader();
+  r.onload=()=>{ try{ const d=JSON.parse(r.result); if(!d||!Array.isArray(d.habits)) throw 0;
+    state={habits:d.habits, completions:d.completions||{}, skips:d.skips||{}, tasks:d.tasks||[], resolutions:d.resolutions||[], restores:d.restores||[]};
+    save(); render(); toast('Data berhasil diimpor'); }catch(e){ toast('File tidak valid'); } };
+  r.readAsText(file);
+}
+
+/* dates */
+const DOW=['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
+const DOWFULL=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+const MONTH=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+function iso(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function parseISO(s){ const [y,m,dd]=s.split('-').map(Number); return new Date(y,m-1,dd); }
+function addDays(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; }
+function todayISO(){ return iso(new Date()); }
+function weekStart(d){ const x=parseISO(typeof d==='string'?d:iso(d)); const day=(x.getDay()+6)%7; return addDays(x,-day); }
+
+let state={habits:[],completions:{},skips:{},tasks:[],resolutions:[],restores:[]};
+/* logic */
+function dueScheduled(h,ds){ if(h.schedule.type==='daily') return true; if(h.schedule.type==='weekly') return h.schedule.days.includes(parseISO(ds).getDay()); return false; }
+function isDone(id,ds){ return (state.completions[ds]||[]).includes(id); }
+function isSkipped(id,ds){ return (state.skips[ds]||[]).includes(id); }
+function setDone(id,ds,v){ const a=state.completions[ds]||(state.completions[ds]=[]); const i=a.indexOf(id); if(v&&i<0)a.push(id); if(!v&&i>=0)a.splice(i,1); }
+function setSkip(id,ds,v){ const a=state.skips[ds]||(state.skips[ds]=[]); const i=a.indexOf(id); if(v&&i<0)a.push(id); if(!v&&i>=0)a.splice(i,1); }
+function toggleDone(id,ds){ const v=!isDone(id,ds); setDone(id,ds,v); if(v) setSkip(id,ds,false); }
+function toggleSkip(id,ds){ const v=!isSkipped(id,ds); setSkip(id,ds,v); if(v) setDone(id,ds,false); }
+function weekCount(h,ds){ const ws=weekStart(ds); let c=0; for(let i=0;i<7;i++){ if(isDone(h.id, iso(addDays(ws,i)))) c++; } return c; }
+
+function scheduleText(h){
+  if(h.schedule.type==='daily') return 'Setiap hari';
+  if(h.schedule.type==='flexible') return 'Minimal '+h.schedule.timesPerWeek+'× seminggu';
+  const d=h.schedule.days.slice().sort((a,b)=>a-b);
+  if(d.length===7) return 'Setiap hari';
+  if(d.length===5 && d.every(x=>x>=1&&x<=5)) return 'Hari kerja';
+  return d.map(x=>DOW[x]).join(', ');
+}
+
+function currentStreak(h){
+  if(h.schedule.type==='flexible'){
+    const tgt=h.schedule.timesPerWeek; const created=parseISO(h.createdAt);
+    let s=0, ws=weekStart(new Date());
+    for(let i=0;i<260;i++){
+      if(addDays(ws,6)<created) break;
+      const c=weekCount(h,iso(ws));
+      if(c>=tgt) s++; else if(i!==0) break;
+      ws=addDays(ws,-7);
+    }
+    return s;
+  }
+  let s=0,d=new Date(),created=parseISO(h.createdAt);
+  for(let i=0;i<500;i++){
+    if(d<created) break;
+    const ds=iso(d);
+    if(dueScheduled(h,ds)){
+      if(isDone(h.id,ds)) s++;
+      else if(isSkipped(h.id,ds)){}
+      else if(i!==0) break;
+    }
+    d=addDays(d,-1);
+  }
+  return s;
+}
+function longestStreak(h){
+  if(h.schedule.type==='flexible'){
+    const tgt=h.schedule.timesPerWeek; let best=0,cur=0;
+    let ws=weekStart(h.createdAt); const cur0=weekStart(new Date());
+    while(ws<=cur0){ const c=weekCount(h,iso(ws)); const isCur=iso(ws)===iso(cur0);
+      if(c>=tgt){cur++; if(cur>best)best=cur;} else if(!isCur) cur=0; ws=addDays(ws,7); }
+    return best;
+  }
+  let best=0,cur=0,d=parseISO(h.createdAt),today=new Date(),ti=todayISO();
+  while(d<=today){ const ds=iso(d);
+    if(dueScheduled(h,ds)){ if(isDone(h.id,ds)){cur++; if(cur>best)best=cur;} else if(isSkipped(h.id,ds)){} else if(ds!==ti) cur=0; }
+    d=addDays(d,1); }
+  return best;
+}
+function rate(h){
+  if(h.schedule.type==='flexible'){
+    const tgt=h.schedule.timesPerWeek; let met=0,tot=0, ws=addDays(weekStart(new Date()),-7), created=parseISO(h.createdAt);
+    for(let i=0;i<8;i++){ if(addDays(ws,6)<created) break; tot++; if(weekCount(h,iso(ws))>=tgt) met++; ws=addDays(ws,-7); }
+    return tot? Math.round(met/tot*100): null;
+  }
+  let due=0,done=0,d=addDays(new Date(),-1),created=parseISO(h.createdAt);
+  for(let i=0;i<30;i++){ if(d<created) break; const ds=iso(d);
+    if(dueScheduled(h,ds) && !isSkipped(h.id,ds)){ due++; if(isDone(h.id,ds)) done++; } d=addDays(d,-1); }
+  return due? Math.round(done/due*100): null;
+}
+const RESTORE_QUOTA=3;
+function currentYM(){ const n=new Date(); return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0'); }
+function restoresUsed(){ const ym=currentYM(); return (state.restores||[]).filter(r=>r.ym===ym).length; }
+function restoresLeft(){ return Math.max(0, RESTORE_QUOTA-restoresUsed()); }
+function restorableGap(h){ // scheduled habits only: contiguous missed due days before today, back to a completed day
+  if(h.schedule.type==='flexible') return null;
+  const created=parseISO(h.createdAt); let gap=[], d=addDays(new Date(),-1), guard=0;
+  while(guard++<90){
+    if(d<created) return null;
+    const ds=iso(d);
+    if(dueScheduled(h,ds)){
+      if(isDone(h.id,ds)) return gap.length? gap.slice().reverse() : null;
+      else if(isSkipped(h.id,ds)){ /* neutral, keep looking back */ }
+      else { gap.push(ds); if(gap.length>3) return null; }
+    }
+    d=addDays(d,-1);
+  }
+  return null;
+}
+function restorableHabits(){ return state.habits.map(h=>({h,gap:restorableGap(h)})).filter(x=>x.gap&&x.gap.length); }
+/* resolution */
+function resProgress(r){
+  const linked=state.habits.filter(h=>r.habitIds.includes(h.id));
+  if(!linked.length) return {perfect:0,streak:0};
+  let perfect=0,streak=0; const ti=todayISO();
+  let d=parseISO(r.createdAt), today=new Date();
+  const perfectDay=ds=>{ const due=linked.filter(h=>dueScheduled(h,ds) && !isSkipped(h.id,ds)); if(!due.length) return null; return due.every(h=>isDone(h.id,ds)); };
+  while(d<=today){ const ds=iso(d); const p=perfectDay(ds); if(p===true) perfect++; d=addDays(d,1); }
+  d=new Date();
+  for(let i=0;i<500;i++){ const ds=iso(d); const p=perfectDay(ds);
+    if(p===true) streak++; else if(p===false && i!==0) break; else if(p===false && i===0) break; d=addDays(d,-1); }
+  return {perfect,streak};
+}
+
+/* ===== jadwal ===== */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const toMin=x=>{ if(!x) return null; const [h,m]=x.split(':').map(Number); return h*60+m; };
+const ft=x=>x?x.replace(':','.'):'';
+const M3=MONTH.map(m=>m.slice(0,3));
+const shift=(ds,n)=>iso(addDays(parseISO(ds),n));
+const daysBetween=(a,b)=>Math.round((parseISO(b)-parseISO(a))/86400000);
+function evType(t){ if(t.type) return t.type; if(t.repeat) return 'repeat'; if(t.dates) return 'multi'; if(t.endDate&&t.endDate>t.date) return 'span'; return 'once'; }
+const validEnd=t=>t.end&&(evType(t)==='span'||toMin(t.end)>toMin(t.time))?t.end:null;
+const recurs=t=>['weekly','monthly'].includes(evType(t));
+function occursOn(t,ds){
+  if((t.except||[]).includes(ds)) return false;
+  const ty=evType(t), d=parseISO(ds);
+  if(ty==='multi') return (t.dates||[]).includes(ds);
+  if(recurs(t)){ if(ds<t.date||(t.until&&ds>t.until)) return false;
+    return ty==='weekly'? (t.days||[]).includes(d.getDay()) : d.getDate()===Math.min(t.dom,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()); }
+  if(ds<t.date||ds>(t.endDate||t.date)) return false;
+  return !(ty==='repeat'&&t.days&&t.days.length)||t.days.includes(d.getDay());
+}
+function datesOf(t){ // semua tanggal untuk jadwal yang berujung
+  if(evType(t)==='multi') return (t.dates||[]).filter(d=>!(t.except||[]).includes(d)).sort();
+  if(recurs(t)) return []; const out=[]; for(let d=t.date,e=t.endDate||t.date,g=0;d<=e&&g<800;d=shift(d,1),g++) if(occursOn(t,d)) out.push(d); return out; }
+function nextOcc(t,from,span){ for(let i=0,d=from;i<=span;i++,d=shift(d,1)) if(occursOn(t,d)) return d; return null; }
+const eventsOn=ds=>state.tasks.filter(t=>occursOn(t,ds)).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
+const evDone=(t,ds)=>recurs(t)||evType(t)==='multi'?(t.doneOn||[]).includes(ds):!!t.done;
+function relDay(ds){ const n=daysBetween(todayISO(),ds), d=parseISO(ds); return n===0?'Hari ini':n===1?'Besok':n===-1?'Kemarin':`${DOWFULL[d.getDay()]}, ${d.getDate()} ${M3[d.getMonth()]}${d.getFullYear()!==new Date().getFullYear()?' '+d.getFullYear():''}`; }
+function packDates(a){ const runs=[]; a.forEach(d=>{ const l=runs[runs.length-1]; if(l&&shift(l[1],1)===d) l[1]=d; else runs.push([d,d]); }); return runs; }
+function runText([a,b],showM){ const x=parseISO(a),y=parseISO(b),m=showM===false?'':' '+M3[y.getMonth()]; return a===b?x.getDate()+m:x.getMonth()===y.getMonth()?`${x.getDate()}–${y.getDate()}${m}`:`${x.getDate()} ${M3[x.getMonth()]} – ${y.getDate()} ${M3[y.getMonth()]}`; }
+function daysText(ds){ const d=ds.slice().sort((a,b)=>(a+6)%7-(b+6)%7); if(d.length===7) return 'Tiap hari'; if(d.length===5&&!d.includes(0)&&!d.includes(6)) return 'Tiap hari kerja'; return 'Tiap '+(d.length===1?DOWFULL[d[0]]:d.map(x=>DOW[x]).join(', ')); }
+function dateText(t){ const ty=evType(t);
+  if(recurs(t)) return (ty==='weekly'?daysText(t.days):'Tiap tanggal '+t.dom)+(t.until?` sampai ${runText([t.until,t.until])}`:'');
+  const a=datesOf(t); if(!a.length) return relDay(t.date); if(a.length===1) return relDay(a[0]);
+  const r=packDates(a); if(r.length>4) return a.length+' tanggal';
+  return r.map((x,i)=>runText(x,!(r[i+1]&&r[i+1][1].slice(0,7)===x[1].slice(0,7)))).join(', '); }
+function timeText(t){ if(!t.time) return evType(t)==='span'&&t.end?'selesai '+ft(t.end):'Tanpa jam'; const e=validEnd(t); if(evType(t)==='span') return `mulai ${ft(t.time)}${e?', selesai '+ft(e):''}`; return ft(t.time)+(e?'–'+ft(e):''); }
+
+/* ===== baca satu baris jadwal ===== */
+const DN={minggu:0,ahad:0,senin:1,selasa:2,rabu:3,kamis:4,jumat:5,"jum'at":5,sabtu:6}, DS={min:0,sen:1,sel:2,rab:3,kam:4,jum:5,sab:6};
+const MN={}; MONTH.forEach((m,i)=>{ MN[m.toLowerCase()]=i; MN[m.slice(0,3).toLowerCase()]=i; }); Object.assign(MN,{agt:7,agu:7,ags:7,sept:8,nop:10,dec:11,aug:7,oct:9,may:4});
+const RD=Object.keys(DN).join('|'), RDS=RD+'|'+Object.keys(DS).join('|'), RM=Object.keys(MN).sort((a,b)=>b.length-a.length).join('|'), TO='(?:-|–|sampai|s/d|sd|hingga)', PER='pagi|siang|sore|malam';
+const dn=w=>{ w=w.toLowerCase(); return w in DN?DN[w]:DS[w]; };
+function nearDate(day,mon,year){ const n=new Date(), t=todayISO(); let y=year?(year<100?2000+year:year):n.getFullYear(), m=mon==null?n.getMonth():mon;
+  for(let i=0;i<14;i++){ const d=new Date(y,m,day); if(d.getDate()===day&&(year||iso(d)>=t)) return iso(d); if(year) return null; if(mon==null){ m++; if(m>11){m=0;y++;} } else y++; } return null; }
+function to24(h,per,bare){ if(per==='siang') return h<=4?h+12:h; if(per==='sore') return h<12?h+12:h; if(per==='malam') return h===12?0:h>=6&&h<12?h+12:h; if(per==='pagi') return h; return bare&&h>=1&&h<=5?h+12:h; }
+const rangeD=(a,b)=>{ const o=[]; for(let d=a,g=0;d<=b&&g<400;d=shift(d,1),g++) o.push(d); return o; };
+function parseEvent(raw,base){
+  let s=' '+raw.replace(/\s+/g,' ').trim()+' ', m;
+  const cut=re=>{ const x=re.exec(s); if(x) s=s.slice(0,x.index)+' '+s.slice(x.index+x[0].length); return x; };
+  const t={title:'',type:'once',date:base,endDate:null,time:null,end:null,note:'',remind:0}, R=(x,f)=>new RegExp(x,f||'i');
+  if(m=cut(R('\\s(?:ingatkan |ingetin )?h-(\\d{1,2})(?=\\s)'))) t.remind=+m[1];
+  /* jam */
+  const hm=(h,mi)=>h<24&&mi<60?pad(h)+':'+pad(mi):null;
+  m=cut(R(`\\s(?:jam|pukul|pkl|jm)\\s*(setengah\\s+)?(\\d{1,2})(?:[.:](\\d{2}))?\\s*(${PER})?(?:\\s*${TO}\\s*(?:(?:jam|pukul)\\s*)?(setengah\\s+)?(?:(\\d{1,2})(?:[.:](\\d{2}))?|selesai)(?:\\s*(${PER}))?)?(?=[\\s,])`))
+   ||cut(R(`\\s()(\\d{1,2})[.:](\\d{2})\\s*(${PER})?(?:\\s*${TO}\\s*()(\\d{1,2})[.:](\\d{2})(?:\\s*(${PER}))?)?(?=[\\s,])`));
+  if(m){ const p1=(m[4]||'').toLowerCase(), p2=(m[8]||'').toLowerCase(), z=/^0/.test(m[2]);
+    let h=+m[2], mi=+(m[3]||0); if(m[1]&&m[1].trim()){ h-=1; mi=30; }
+    let h1=to24(h,p1||(p2&&!p1&&h<=12?p2:''),!m[3]&&!z&&!p2);
+    if(m[6]){ let g=+m[6], gi=+(m[7]||0); if(m[5]&&m[5].trim()){ g-=1; gi=30; } let h2=to24(g,p2||(p1==='pagi'?'':p1),false); if(h2*60+gi<=h1*60+mi&&h2<12) h2+=12; if(p2&&!p1&&h1*60+mi>=h2*60+gi) h1=h; t.end=hm(h2,gi); }
+    t.time=hm(h1,mi);
+    if(!t.end&&t.time&&(m=cut(R('\\s(?:selama\\s+)?(\\d{1,2}(?:[.,]5)?)\\s*(jam|menit)(?=\\s)')))){ const e=toMin(t.time)+Math.round(parseFloat(m[1].replace(',','.'))*(/jam/i.test(m[2])?60:1)); if(e<1440) t.end=pad(Math.floor(e/60))+':'+pad(e%60); }
+    if(t.end&&toMin(t.end)<=toMin(t.time)){ t.end=null; t._night=true; }
+  }
+  /* berulang */
+  const list=x=>{ const o=[]; let p=null; x.toLowerCase().replace(R(`(${RDS})|(-|–|sampai|hingga|s/d)`,'gi'),(w,d)=>{ if(!d){ p='to'; return ''; } const v=dn(d); if(p==='to'&&o.length){ let k=o[o.length-1]; while(k!==v){ k=(k+1)%7; o.push(k); } } else if(!o.includes(v)) o.push(v); p=null; return ''; }); return [...new Set(o)]; };
+  const LIST=w=>`(?:hari\\s+)?(?:${w})(?:\\s*(?:,|dan|&|-|–|sampai|hingga|s/d)?\\s*(?:hari\\s+)?(?:${w}))*`;
+  const EV='(?:tiap|setiap|tiap2)'; let rep=null;
+  if(cut(R(`\\s${EV} hari kerja(?=[\\s,])`))) rep={days:[1,2,3,4,5]};
+  else if(cut(R(`\\s${EV} (?:akhir pekan|weekend)(?=[\\s,])`))) rep={days:[6,0]};
+  else if(m=cut(R(`\\s${EV} (?:tanggal|tgl) ?(\\d{1,2})(?=[\\s,])`))) rep={dom:Math.min(31,Math.max(1,+m[1]))};
+  else if(cut(R(`\\s${EV} bulan(?=[\\s,])`))) rep={mon:true};
+  else if(cut(R(`\\s(?:${EV} minggu|seminggu sekali)(?=[\\s,])(?!\\s*(?:,|dan|&)\\s*(?:${RDS}))`))) rep={wk:true};
+  else if(m=cut(R(`\\s${EV} (${LIST(RDS)})(?=[\\s,])`))) rep={days:list(m[1])};
+  else if(cut(R(`\\s(?:${EV} hari|harian)(?=[\\s,])`))) rep={days:[0,1,2,3,4,5,6]};
+  if(rep&&(m=cut(R(`\\s(?:sampai|hingga|s/d|sd)\\s+(?:tanggal |tgl )?(\\d{1,2})(?:\\s+(${RM}))?(?:\\s+(20\\d\\d))?(?=[\\s,])`)))) t.until=nearDate(+m[1],m[2]?MN[m[2].toLowerCase()]:null,m[3]?+m[3]:null);
+  /* tanggal */
+  let dates=null, span=false; const td=todayISO();
+  if(m=cut(R(`\\s(?:tanggal |tgl )?(\\d{1,2}) (${RM})(?: (20\\d\\d))? ?${TO} ?(\\d{1,2}) (${RM})(?: (20\\d\\d))?(?=[\\s,])`))){ const a=nearDate(+m[1],MN[m[2].toLowerCase()],m[3]&&+m[3]); let b=a&&nearDate(+m[4],MN[m[5].toLowerCase()],m[6]&&+m[6]); if(b&&b<a) b=(+b.slice(0,4)+1)+b.slice(4); if(a&&b){ dates=rangeD(a,b); span=true; } }
+  else if(m=cut(/\s(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?(?: ?(?:-|–|sampai) ?(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?)?(?=[\s,])/)){ const a=nearDate(+m[1],m[2]-1,m[3]&&+m[3]), b=m[4]&&nearDate(+m[4],m[5]-1,m[6]&&+m[6]); if(a){ dates=b&&b>a?rangeD(a,b):[a]; span=dates.length>1; } }
+  else{
+    const it='\\d{1,2}(?: ?(?:-|–|sampai|s/d) ?\\d{1,2})?', re=R(`\\s(tanggal |tgl )?(${it}(?:(?: ?, ?| dan | & )(?:tanggal |tgl )?${it})*)(?: (${RM})(?=[\\s,]))?(?: (20\\d\\d))?(?=[\\s,])`,'gi'); let x;
+    while(x=re.exec(s)){ const multi=/[-–,&]|dan|sampai|s\/d/i.test(x[2]); if(!(x[1]||x[3]||multi)){ re.lastIndex=x.index+x[0].length; continue; }
+      const mon=x[3]?MN[x[3].toLowerCase()]:null, yr=x[4]?+x[4]:null, out=[]; let ok=true, n=0;
+      x[2].split(/,|dan|&/i).forEach(p=>{ const q=(p.match(/\d{1,2}/g)||[]).map(Number); if(!q.length||q.some(v=>v<1||v>31)){ ok=false; return; } n++; const a=nearDate(q[0],mon,yr); if(!a){ ok=false; return; } if(q[1]){ let b=a.slice(0,8)+pad(q[1]); if(q[1]<q[0]) b=iso(new Date(+a.slice(0,4),+a.slice(5,7),q[1])); if(iso(parseISO(b))!==b){ ok=false; return; } out.push(...rangeD(a,b)); } else out.push(a); });
+      if(ok&&out.length){ dates=[...new Set(out)].sort(); span=n===1&&dates.length>1; s=s.slice(0,x.index)+' '+s.slice(x.index+x[0].length); break; } }
+  }
+  if(!dates){
+    if(cut(R('\\s(?:hari ini|malam ini|sore ini|siang ini|nanti malam|nanti sore|nanti siang|nanti)(?=[\\s,])'))) dates=[td];
+    else if(cut(/\s(?:besok lusa|lusa)(?=[\s,])/i)) dates=[shift(td,2)];
+    else if(cut(/\s(?:besok|bsk|besuk)(?=[\s,])/i)) dates=[shift(td,1)];
+    else if(m=cut(/\s(\d{1,2}) (hari|minggu) lagi(?=[\s,])/i)) dates=[shift(td,+m[1]*(/minggu/i.test(m[2])?7:1))];
+    else if(!rep||rep.wk){
+      m=cut(R(`\\s(${LIST(RD)})(?:\\s+(minggu depan|depan|ini))?(?=[\\s,])`));
+      if(m&&/^minggu$/i.test(m[1])&&m[2]==='depan'){ dates=[shift(td,7)]; }
+      else if(m){ const ws=weekStart(new Date()); dates=list(m[1]).map(v=>{ const thisW=iso(addDays(ws,(v+6)%7)); if(/depan/i.test(m[2]||'')) return shift(thisW,7); return thisW>td||(thisW===td&&/ini/i.test(m[2]||''))?thisW:shift(thisW,7); }).sort(); if(rep&&rep.wk){ rep={days:dates.map(d=>parseISO(d).getDay())}; } }
+    }
+  }
+  if(rep){ const st=dates?dates[0]:(base>td?base:td);
+    if(rep.wk) rep.days=[parseISO(st).getDay()]; if(rep.mon) rep.dom=parseISO(st).getDate();
+    if(rep.days) Object.assign(t,{type:'weekly',days:rep.days}); else Object.assign(t,{type:'monthly',dom:rep.dom});
+    t.date=st; t.date=nextOcc(t,st,62)||st; if(t.until&&t.until<t.date) delete t.until;
+  } else setDates(t,dates||[base],span);
+  t.title=s.replace(/\s+/g,' ').trim().replace(/^(?:pada|hari|tanggal|tgl|dari|mulai)\s+|\s+(?:pada|hari|tanggal|tgl|dari|mulai|jam)$/gi,'').replace(/^[,\s-]+|[,\s-]+$/g,'');
+  if(t.title) t.title=t.title[0].toUpperCase()+t.title.slice(1);
+  return t;
+}
+function setDates(t,a,preferSpan){ // a: daftar tanggal terurut
+  delete t.days; delete t.dom; delete t.until; delete t.dates; delete t.repeat; delete t.except; t.endDate=null; t.date=a[0];
+  const run=packDates(a).length===1;
+  if(a.length===1) t.type='once';
+  else if(run&&preferSpan&&!(t.time&&t.end)){ t.type='span'; t.endDate=a[a.length-1]; }
+  else { t.type='multi'; t.dates=a.slice(); }
+}
+function clashes(t,skipId){ if(!t.time||evType(t)==='span') return null; const a=toMin(t.time), b=validEnd(t)?toMin(t.end):a+30;
+  for(let i=0,d=t.date;i<62;i++,d=shift(d,1)) if(occursOn(t,d)) for(const o of state.tasks) if(o.id!==skipId&&o.time&&evType(o)!=='span'&&occursOn(o,d)){ const c=toMin(o.time), e=validEnd(o)?toMin(o.end):c+30; if(a<e&&c<b) return {o,d}; } return null; }
+
+/* ===== simpan, batalkan ===== */
+let undo=null;
+const remember=()=>{ undo=JSON.stringify(state); };
+function toast(msg,canUndo){ const t=$('toast'); t.innerHTML=`<span>${esc(msg)}</span>${canUndo?'<button data-undo>Batalkan</button>':''}`; t.classList.add('on'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('on'),canUndo?5000:2600); }
+const newId=p=>p+Date.now()+Math.random().toString(36).slice(2,5);
+function commit(msg){ save(); render(); if(msg) toast(msg,true); }
+
+/* ===== layar Hari ===== */
+let tab='day', sel=todayISO(), monthOpen=false, qText='', qOv={}, qPanel=null, pick={y:0,m:0};
+const nav=[['day','Hari','<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>'],['hab','Kebiasaan','<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>'],['prog','Progres','<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>']];
+function dayCell(ds,small){ const d=parseISO(ds), has=state.tasks.some(t=>occursOn(t,ds)); return `<button class="dc ${ds===todayISO()?'today':''} ${ds===sel?'sel':''}" data-day="${ds}" aria-label="${relDay(ds)}${has?', ada jadwal':''}" aria-pressed="${ds===sel}">${small?'':`<small>${DOW[d.getDay()]}</small>`}${d.getDate()}<span class="dot ${has?'on':''}"></span></button>`; }
+const dowRow=['Sen','Sel','Rab','Kam','Jum','Sab','Min'].map(x=>`<div class="dow">${x}</div>`).join('');
+function monthCells(y,m,fn){ const lead=(new Date(y,m,1).getDay()+6)%7, n=new Date(y,m+1,0).getDate(); let c=''; for(let i=0;i<lead;i++) c+='<span></span>'; for(let d=1;d<=n;d++) c+=fn(iso(new Date(y,m,d))); return c; }
+function renderHead(){ const d=parseISO(sel), ws=weekStart(sel);
+  $('dHead').innerHTML=`<div class="dhead"><button class="mbtn" data-month aria-expanded="${monthOpen}">${MONTH[d.getMonth()]} ${d.getFullYear()} <i>▼</i></button><div class="dnav">${sel!==todayISO()?'<button class="now" data-day="'+todayISO()+'">Hari ini</button>':''}<button data-move="-1" aria-label="${monthOpen?'Bulan':'Minggu'} sebelumnya" style="text-align:center">‹</button><button data-move="1" aria-label="${monthOpen?'Bulan':'Minggu'} berikutnya" style="text-align:center">›</button></div></div>`+
+  (monthOpen?`<div class="mgrid">${dowRow}${monthCells(d.getFullYear(),d.getMonth(),x=>dayCell(x,true))}</div>`:`<div class="strip" id="strip">${[0,1,2,3,4,5,6].map(i=>dayCell(iso(addDays(ws,i)))).join('')}</div>`); }
+const dur=m=>{ const h=Math.floor(m/60), r=m%60; return [h?h+' jam':'',r?r+' menit':''].filter(Boolean).join(' '); };
+function timeline(ds){
+  const all=eventsOn(ds), top=all.filter(t=>!t.time||evType(t)==='span'), timed=all.filter(t=>t.time&&evType(t)!=='span'), isT=ds===todayISO(), n=new Date(), now=n.getHours()*60+n.getMinutes(); let h='';
+  if(top.length) h+=`<div>${top.map(t=>{ const sp=evType(t)==='span', dn=evDone(t,ds), a=datesOf(t); let s=''; if(a.length>1){ s=`Hari ${a.indexOf(ds)+1} dari ${a.length}`; if(sp&&ds===t.date&&t.time) s+=`, mulai ${ft(t.time)}`; if(sp&&ds===t.endDate&&t.end) s+=`, selesai ${ft(t.end)}`; } else if(recurs(t)) s=dateText(t);
+    return `<div class="ad ${dn?'isdone':''}"><button class="grow" data-ev="${t.id}"><span class="t1">${esc(t.title)}</span>${s?`<span class="t2">${s}</span>`:''}</button>${sp?'':`<button class="ck sq" data-tdone="${t.id}" aria-pressed="${dn}" aria-label="Selesai: ${esc(t.title)}"><b>${I.check}</b></button>`}</div>`; }).join('')}</div>`;
+  if(timed.length){
+    const nowRow=`<div class="ev nowr" style="min-height:26px"><div class="tm"><span>${pad(n.getHours())}.${pad(n.getMinutes())}</span></div><div class="rail"><span class="dotn"></span></div><div class="bd"></div></div>`;
+    let last=null, put=!isT; h+='<div class="tl">';
+    timed.forEach(t=>{ const a=toMin(t.time), e=validEnd(t)?toMin(t.end):null;
+      const nowHere=!put&&now<a; const gap=last!=null&&a-last>=15?a-last:0;
+      if(nowHere){ h+=nowRow; put=true; if(!gap) h+=`<div class="ev" style="min-height:10px"><div></div><div class="rail"></div><div></div></div>`; }
+      if(gap) h+=`<div class="ev gap"><div></div><div class="rail"></div><div class="bd">${dur(gap)} kosong</div></div>`;
+      else if(last!=null) h+=`<div class="ev" style="min-height:14px"><div></div><div class="rail"></div><div></div></div>`;
+      const live=isT&&e&&now>=a&&now<e, past=isT&&(e||a+30)<=now, px=e?Math.max(48,Math.min(190,Math.round((e-a)*.42))):44, ls=datesOf(t);
+      if(live) put=true;
+      const inf=[live?`<span class="live">Berlangsung, sisa ${dur(e-now)}</span>`:'', last!=null&&a<last?'<span style="color:var(--bad)">Bentrok dengan jadwal sebelumnya</span>':'', recurs(t)?dateText(t):ls.length>1?`Hari ${ls.indexOf(ds)+1} dari ${ls.length}`:'', t.note?esc(t.note):''].filter(Boolean);
+      h+=`<button class="ev ${past?'past':''}" data-ev="${t.id}" style="min-height:${px}px"><span class="tm"><span>${ft(t.time)}</span>${e?`<span>${ft(t.end)}</span>`:''}</span><span class="rail"><span class="${e?'seg':'dotn'}"></span></span><span class="bd"><span class="t1">${esc(t.title)}</span>${inf.map(x=>`<span class="t2">${x}</span>`).join('')}</span></button>`;
+      last=Math.max(last||0,e||a+30); });
+    if(!put) h+=`<div class="ev" style="min-height:12px"><div></div><div class="rail"></div><div></div></div>`+nowRow;
+    h+='</div>';
+  }
+  return h||`<p class="none">Belum ada jadwal${isT?' hari ini':''}.</p>`;
+}
+function habitRow(h,ds){ const flex=h.schedule.type==='flexible', dn=isDone(h.id,ds), sk=!flex&&isSkipped(h.id,ds), fut=ds>todayISO(), st=currentStreak(h); let s;
+  if(sk) s='Dilewati, rentetan aman'; else { const p=[]; if(flex){ const c=weekCount(h,ds); p.push(`${c} dari ${h.schedule.timesPerWeek} minggu ini`); } if(st>0) p.push(`<span class="fl">${st} ${flex?'minggu':'hari'} beruntun</span>`); s=p.join(', ')||scheduleText(h); }
+  return `<div class="hb ${dn?'isdone':''}"><span class="em">${h.icon}</span><button class="grow" data-hab="${h.id}"><span class="t1">${esc(h.name)}</span><span class="t2">${s}</span></button>${fut?'':`${flex||dn?'':`<button class="mini" data-hskip="${h.id}">${sk?'Urungkan':'Lewati'}</button>`}${sk?'':`<button class="ck" data-hdone="${h.id}" aria-pressed="${dn}" aria-label="Centang ${esc(h.name)}"><b>${I.check}</b></button>`}`}</div>`; }
+function renderBody(){ const ds=sel, isT=ds===todayISO(); let h='';
+  $('qv').style.display=''; if(qText.trim()){ $('dBody').innerHTML=''; return; }
+  if(!state.tasks.length&&!state.habits.length) h+=`<div class="ex"><p>Contoh, ketuk untuk mencoba</p><div class="opts">${['naik gunung 17-19','gym tiap senin kamis 18.00','bayar kos tiap tanggal 5'].map(x=>`<button class="opt" data-ex="${x}">${x}</button>`).join('')}</div></div>`;
+  if(isT) state.tasks.forEach(t=>{ if(!t.remind||t.done) return; const nx=nextOcc(t,shift(ds,1),t.remind); if(nx&&!(occursOn(t,ds)&&!recurs(t))) h+=`<button class="note" data-ev="${t.id}" data-evd="${nx}"><span class="grow"><b>${esc(t.title)}</b> ${daysBetween(ds,nx)===1?'besok':daysBetween(ds,nx)+' hari lagi'}${t.note?`<span class="t2">${esc(t.note)}</span>`:''}</span></button>`; });
+  h+=`<h2>${relDay(ds)}</h2>${timeline(ds)}`;
+  const hs=state.habits.filter(x=>x.schedule.type==='flexible'||dueScheduled(x,ds)).filter(x=>ds>=x.createdAt||isDone(x.id,ds)||ds>todayISO());
+  if(hs.length){ const need=hs.filter(x=>!isSkipped(x.id,ds)&&!(x.schedule.type==='flexible'&&!isDone(x.id,ds)&&weekCount(x,ds)>=x.schedule.timesPerWeek)); h+=`<h2>Kebiasaan${ds>todayISO()?'':` <span class="sub">${need.filter(x=>isDone(x.id,ds)).length} dari ${need.length}</span>`}</h2>${hs.map(x=>habitRow(x,ds)).join('')}`; }
+  if(isT) restorableHabits().forEach(({h:x,gap})=>{ if(restoresLeft()>0) h+=`<div class="note"><span class="grow">${esc(x.name)} terlewat ${gap.length} hari<span class="t2">Kuota pulih bulan ini: ${restoresLeft()}</span></span><button class="link" data-restore="${x.id}" style="padding:0 6px">Pulihkan</button></div>`; });
+  if(isT){ const up=state.tasks.map(t=>({t,d:nextOcc(t,shift(ds,1),recurs(t)?7:60)})).filter(x=>x.d&&!(evType(x.t)==='span'&&occursOn(x.t,ds))).sort((a,b)=>a.d.localeCompare(b.d)||(a.t.time||'').localeCompare(b.t.time||'')).slice(0,6);
+    if(up.length) h+=`<h2>Berikutnya</h2>${up.map(({t,d})=>`<div class="ad"><button class="grow" data-ev="${t.id}" data-evd="${d}"><span class="t1">${esc(t.title)}</span><span class="t2">${evType(t)==='span'?dateText(t):relDay(d)}${t.time?', '+timeText(t):''}</span></button></div>`).join('')}`; }
+  $('dBody').innerHTML=h;
+}
+
+/* ===== pilih tanggal / jam / ulang: dipakai saat menambah dan mengubah ===== */
+function panel(t,p){
+  const o=(k,on,l)=>`<button class="opt ${on?'on':''}" data-p="${k}">${l}</button>`;
+  if(p==='date'){ const a=datesOf(t); return `<div class="panel"><div class="opts">${o('d0',a.length===1&&a[0]===todayISO(),'Hari ini')}${o('d1',a.length===1&&a[0]===shift(todayISO(),1),'Besok')}${o('d7',a.length===1&&a[0]===shift(todayISO(),7),'Minggu depan')}<button class="opt ${pick.many?'on':''}" data-many aria-pressed="${!!pick.many}">Beberapa tanggal</button></div><div class="mc"><div class="mc-h"><button data-pm="-1" aria-label="Bulan sebelumnya">‹</button>${MONTH[pick.m]} ${pick.y}<button data-pm="1" aria-label="Bulan berikutnya">›</button></div><div class="mgrid">${dowRow}${monthCells(pick.y,pick.m,x=>`<button class="dc ${a.includes(x)?'sel':''} ${x===todayISO()?'today':''}" data-pd="${x}" aria-pressed="${a.includes(x)}">${+x.slice(8)}</button>`)}</div></div></div>`; }
+  if(p==='time'){ const many=!recurs(t)&&datesOf(t).length>1&&packDates(datesOf(t)).length===1; return `<div class="panel"><div class="trow"><input type="time" id="pT" aria-label="Jam mulai" value="${t.time||''}"><span>–</span><input type="time" id="pE" aria-label="Jam selesai" value="${t.end||''}"></div><div class="opts">${o('notime',!t.time,'Tanpa jam')}${many?o('each',evType(t)!=='span','Jam sama tiap hari')+o('cont',evType(t)==='span','Menerus sampai hari terakhir'):''}</div></div>`; }
+  if(p==='rep'){ const d=parseISO(t.date), dy=evType(t)==='weekly'?t.days:[]; return `<div class="panel"><div class="opts">${o('r0',!recurs(t),'Tidak berulang')}${o('rw',dy.length===1,'Tiap '+DOWFULL[d.getDay()])}${o('rk',dy.length===5&&!dy.includes(0)&&!dy.includes(6),'Hari kerja')}${o('ra',dy.length===7,'Tiap hari')}${o('rm',evType(t)==='monthly','Tiap tanggal '+(t.dom||d.getDate()))}</div><div class="days">${[1,2,3,4,5,6,0].map(i=>`<button class="opt ${dy.includes(i)?'on':''}" data-pw="${i}" aria-label="${DOWFULL[i]}" aria-pressed="${dy.includes(i)}">${DOW[i]}</button>`).join('')}</div></div>`; }
+  return ''; }
+function applyPanel(t,b){ const k=b.dataset, td=todayISO(), week=d=>{ setDates(t,[t.date]); t.type='weekly'; t.days=d; t.date=nextOcc(t,t.date,14)||t.date; };
+  if(k.pd){ const a=datesOf(t), was=evType(t)==='span'; if(!pick.many||recurs(t)){ setDates(t,[k.pd]); return; } const i=a.indexOf(k.pd); if(i<0) a.push(k.pd); else if(a.length>1) a.splice(i,1); a.sort(); setDates(t,a,was||!t.time); return; }
+  if(k.pw!=null&&k.pw!==''){ const i=+k.pw, d=evType(t)==='weekly'?t.days.slice():[], j=d.indexOf(i); if(j<0) d.push(i); else d.splice(j,1); if(d.length) week(d); else setDates(t,[t.date]); return; }
+  switch(k.p){ case 'd0': setDates(t,[td]); break; case 'd1': setDates(t,[shift(td,1)]); break; case 'd7': setDates(t,[shift(td,7)]); break;
+    case 'notime': t.time=null; t.end=null; break; case 'each': { const a=datesOf(t); setDates(t,a,false); break; } case 'cont': { const a=datesOf(t); t.type='span'; t.date=a[0]; t.endDate=a[a.length-1]; delete t.dates; break; }
+    case 'r0': setDates(t,[t.date]); break; case 'rw': week([parseISO(t.date).getDay()]); break; case 'rk': week([1,2,3,4,5]); break; case 'ra': week([0,1,2,3,4,5,6]); break;
+    case 'rm': { const dom=parseISO(t.date).getDate(), d=t.date; setDates(t,[d]); t.type='monthly'; t.dom=dom; break; } } }
+const seedPick=t=>{ const d=parseISO(t.date); pick={y:d.getFullYear(),m:d.getMonth(),many:datesOf(t).length>1}; };
+const tagsFor=(t,p)=>`<div class="tags">${[['date',recurs(t)?'Mulai '+relDay(t.date).replace(/^H|^B/,c=>c.toLowerCase()):dateText(t)],['time',timeText(t)],['rep',recurs(t)?dateText(t):'Tidak berulang']].map(([k,l])=>`<button class="tag" data-tag="${k}" aria-expanded="${p===k}">${esc(l)}</button>`).join('')}</div>`;
+
+/* ===== ketik cepat ===== */
+let qEv=null;
+const WHEN=['type','date','endDate','dates','days','dom','until'];
+function currentQ(){ const t=parseEvent(qText,sel); if(qOv.when){ WHEN.forEach(k=>delete t[k]); Object.assign(t,JSON.parse(JSON.stringify(qOv.when))); } if(qOv.time){ t.time=qOv.time.time; t.end=qOv.time.end; } return t; }
+function renderQ(){ $('qx').style.display=qText?'block':'none'; if(!qText.trim()){ $('qv').innerHTML=''; qPanel=null; return; }
+  const t=qEv=currentQ(), c=clashes(t);
+  $('qv').innerHTML=`<div class="pv"><div class="pvt">${esc(t.title||'Tulis nama jadwalnya')}</div>${tagsFor(t,qPanel)}${panel(t,qPanel)}${c?`<p class="warn">Bentrok dengan ${esc(c.o.title)}, ${relDay(c.d)} ${timeText(c.o)}</p>`:''}${t._night&&!t.end?'<p class="warn">Jam selesai lewat tengah malam belum didukung, jadi hanya jam mulainya yang disimpan.</p>':''}${/\btiap \d+ (hari|minggu|bulan)\b/i.test(t.title)?'<p class="warn">Ulangan "tiap beberapa hari" belum didukung. Pilih tanggalnya langsung.</p>':''}<button class="btn" data-qsave>Simpan</button></div>`; }
+function resetQ(){ qText='';qOv={};qPanel=null;$('q').value='';renderQ();renderBody(); }
+function cleanEv(t){ delete t._night; ['until','days','dom','dates'].forEach(k=>{ if(t[k]==null) delete t[k]; }); return t; }
+function saveQ(){ if(!qText.trim()) return; const t=cleanEv(currentQ()); if(!t.title){ $('q').focus(); return; } remember(); state.tasks.push(Object.assign({id:newId('t'),done:false},t)); const d=occursOn(t,sel)?sel:t.date; sel=d; qText='';qOv={};qPanel=null;$('q').value='';renderQ(); commit(`${t.title}, ${dateText(t)}${t.time?' '+timeText(t):''}`); }
+
+/* ===== lembar acara: tiap perubahan langsung tersimpan ===== */
+let sh=null; // {id,ds,one,panel}
+const evById=id=>state.tasks.find(x=>x.id===id);
+function openSheet(){ $('toast').classList.remove('on'); $('scrim').classList.add('on'); $('sheet').classList.add('on'); }
+function closeSheet(){ sh=null;hEdit=null;rEdit=null; $('scrim').classList.remove('on'); $('sheet').classList.remove('on'); render(); }
+function openEvent(id,ds){ const t=evById(id); if(!t) return; sh={id,ds:ds||sel,panel:null,one:recurs(t)||(evType(t)==='multi'&&datesOf(t).length>1),cal:false}; seedPick(t); renderEvent(); $('sheet').scrollTop=0; openSheet(); }
+function target(){ // memecah satu hari dari jadwal berulang bila diminta
+  let t=evById(sh.id); if(!sh.one) return t; const c=JSON.parse(JSON.stringify(t)); c.id=newId('t'); c.done=(t.doneOn||[]).includes(sh.ds); delete c.doneOn; setDates(c,[sh.ds]);
+  if(evType(t)==='multi'){ const a=t.dates.filter(x=>x!==sh.ds); if(a.length>1){ t.dates=a; t.date=a[0]; } else setDates(t,a); } else (t.except=t.except||[]).push(sh.ds);
+  state.tasks.push(c); sh.id=c.id; sh.one=false; return c; }
+const canScope=t=>recurs(t)||evType(t)==='multi'&&datesOf(t).length>1;
+const gd=(ds,x)=>ds.replace(/-/g,'')+(x?'T'+x.replace(':','')+'00':'');
+function calLinks(t){ const ty=evType(t), mk=(a,b,rule,l)=>{ let q; if(t.time){ const e=validEnd(t)||(toMin(t.time)<1380?pad(Math.floor(toMin(t.time)/60)+1)+t.time.slice(2):'23:59'); q=gd(a,t.time)+'/'+gd(b,e); } else q=gd(a)+'/'+gd(shift(b,1)); return {l,u:'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(t.title)+'&dates='+q+(t.note?'&details='+encodeURIComponent(t.note):'')+(rule?'&recur='+encodeURIComponent('RRULE:'+rule):'')}; };
+  const un=t.until?';UNTIL='+gd(t.until)+(t.time?'T235959':''):'';
+  if(ty==='weekly') return [mk(t.date,t.date,'FREQ=WEEKLY;BYDAY='+t.days.map(d=>['SU','MO','TU','WE','TH','FR','SA'][d]).join(',')+un,'')];
+  if(ty==='monthly') return [mk(t.date,t.date,'FREQ=MONTHLY;BYMONTHDAY='+(t.dom>28?[...Array(t.dom-27)].map((_,i)=>28+i).join(',')+';BYSETPOS=-1':t.dom)+un,'')];
+  if(ty==='span') return [mk(t.date,t.endDate,'','')];
+  const r=packDates(datesOf(t)); return r.map(([a,b])=>{ const n=daysBetween(a,b)+1; return mk(a,a,n>1?'FREQ=DAILY;COUNT='+n:'',r.length>1?runText([a,b]):''); }); }
+function renderEvent(){ const t=evById(sh.id); if(!t){ closeSheet(); return; } const sc=canScope(t), view=sh.one?Object.assign(JSON.parse(JSON.stringify(t)),{}):t; if(sh.one) setDates(view,[sh.ds]);
+  const c=clashes(view,t.id), movable=sh.one||!recurs(t);
+  $('sheet').innerHTML=`<div class="shead"><input id="sTitle" aria-label="Nama jadwal" value="${esc(t.title)}"><button data-close aria-label="Tutup">✕</button></div>
+  ${sc?`<div class="two"><button class="opt ${sh.one?'on':''}" data-one="1">Hanya ${runText([sh.ds,sh.ds])}</button><button class="opt ${sh.one?'':'on'}" data-one="0">Semua</button></div>`:''}
+  ${tagsFor(view,sh.panel)}${panel(view,sh.panel)}${c?`<p class="warn">Bentrok dengan ${esc(c.o.title)}, ${relDay(c.d)} ${timeText(c.o)}</p>`:''}
+  ${movable?`<p class="sec">Pindahkan</p><div class="opts"><button class="opt" data-mv="1">Undur 1 hari</button><button class="opt" data-mv="7">Undur 1 minggu</button><button class="opt" data-dup>Duplikat</button></div>`:''}
+  <p class="sec">Ingatkan bersiap di layar Hari</p><div class="opts">${[[0,'Tidak'],[1,'H-1'],[3,'H-3'],[7,'H-7']].concat([0,1,3,7].includes(t.remind||0)?[]:[[t.remind,'H-'+t.remind]]).map(([v,l])=>`<button class="opt ${(t.remind||0)===v?'on':''}" data-rm="${v}">${l}</button>`).join('')}</div>
+  <p class="sec">Catatan</p><textarea class="tf" id="sNote" aria-label="Catatan" placeholder="Yang perlu disiapkan">${esc(t.note||'')}</textarea>
+  ${calLinks(view).map(x=>`<a class="btn line" target="_blank" rel="noopener" href="${x.u}">Tambahkan ke Google Calendar${x.l?` (${x.l})`:''}</a>`).join('')}
+  <button class="del" data-edel>${sh.one?`Hapus untuk ${relDay(sh.ds)}`:sc?'Hapus semua':'Hapus jadwal'}</button>`; }
+
+/* ===== kebiasaan ===== */
+const HICON=[['💪','gym olahraga workout push pushup angkat fitness'],['🏃','lari jogging running joging'],['🚶','jalan langkah'],['📚','baca buku belajar kursus'],['💧','air minum'],['🧘','meditasi yoga stretching'],['😴','tidur'],['🥗','makan sayur buah diet'],['💊','obat vitamin'],['✍️','jurnal tulis menulis nulis'],['🙏','doa sholat salat ngaji ibadah tahajud'],['🧹','bersih beres'],['💰','nabung tabung catat'],['📵','hp sosmed'],['🦷','gigi'],['🎸','gitar musik']];
+let hEdit=null, rEdit=null, hText='';
+function parseHabit(raw){ let s=' '+raw.replace(/\s+/g,' ').trim()+' ', m, sc={type:'daily'};
+  if(m=/\s(?:min(?:imal)?\.? )?(\d)\s*(?:x|kali)\s*(?:\/|per |dalam |se)?\s*minggu(?=\s)/i.exec(s)){ sc={type:'flexible',timesPerWeek:Math.min(7,Math.max(1,+m[1]))}; s=s.replace(m[0],' '); }
+  else { const t=parseEvent(/tiap/i.test(s)?s:s.replace(new RegExp(`\\s((?:hari )?(?:${RD}))(?=[\\s,])`,'i'),' tiap $1'),todayISO()); if(t.type==='weekly'&&t.days.length<7) sc={type:'weekly',days:t.days}; if(t.type==='weekly') s=t.title; }
+  let n=s.trim(); n=n?n[0].toUpperCase()+n.slice(1):''; const w=n.toLowerCase().split(/\W+/), ic=HICON.find(x=>x[1].split(' ').some(k=>w.includes(k))); return {name:n,icon:ic?ic[0]:'🌱',schedule:sc}; }
+function renderHq(){ const v=$('hv'); if(!hText.trim()){ v.innerHTML=''; return; } const h=parseHabit(hText); v.innerHTML=`<div class="pv"><div class="pvt">${h.icon} ${esc(h.name||'Tulis nama kebiasaannya')}</div><div class="tags"><span class="tag">${scheduleText(h)}</span></div><button class="btn" data-hsave>Simpan</button></div>`; }
+function saveH(){ const h=parseHabit(hText); if(!h.name) return; remember(); state.habits.push({id:newId('h'),...h,createdAt:todayISO()}); hText='';$('hq').value='';renderHq(); commit(h.name+' ditambahkan'); }
+function renderHabits(){ $('hBody').innerHTML=(state.habits.length?`<div style="margin-top:14px">${state.habits.map(h=>{ const r=rate(h), u=h.schedule.type==='flexible'?'minggu':'hari'; return `<div class="hb"><span class="em">${h.icon}</span><button class="grow" data-hab="${h.id}"><span class="t1">${esc(h.name)}</span><span class="t2">${scheduleText(h)}${r===null?'':`, ${r}% terjaga`}, rekor ${longestStreak(h)} ${u}</span></button></div>`; }).join('')}</div>`:`<p class="none">Belum ada kebiasaan. Ketik misalnya "baca buku tiap hari" atau "lari senin kamis".</p>`)+
+  `<h2>Resolusi</h2>${state.resolutions.map(r=>{ const p=resProgress(r), pc=Math.min(100,Math.round(p.perfect/r.target*100)); return `<button data-res="${r.id}" style="width:100%;padding-top:8px"><span class="t1">${esc(r.title)}</span><span class="t2">${p.perfect} dari ${r.target} hari tuntas</span><div class="meter"><i style="width:${pc}%"></i></div></button>`; }).join('')||'<p class="sub">Satukan beberapa kebiasaan menuju satu target hari.</p>'}${state.habits.length?'<button class="link" data-res="">Tambah resolusi</button>':''}`; }
+function openHabit(id){ const h=state.habits.find(x=>x.id===id); if(!h) return; hEdit=id; const s=h.schedule, w=s.type==='weekly'?s.days:s.type==='daily'?[0,1,2,3,4,5,6]:[];
+  $('sheet').innerHTML=`<div class="shead"><input id="hName" aria-label="Nama kebiasaan" value="${esc(h.name)}"><button data-close aria-label="Tutup">✕</button></div><p class="sec">Hari tertentu</p><div class="days" style="margin:0">${[1,2,3,4,5,6,0].map(i=>`<button class="opt ${w.includes(i)?'on':''}" data-hd="${i}" aria-label="${DOWFULL[i]}" aria-pressed="${w.includes(i)}">${DOW[i]}</button>`).join('')}</div><p class="sec">Atau bebas harinya, minimal per minggu</p><div class="days" style="margin:0">${[1,2,3,4,5,6,7].map(i=>`<button class="opt ${s.type==='flexible'&&s.timesPerWeek===i?'on':''}" data-hf="${i}">${i}×</button>`).join('')}</div><p class="sec">Ikon</p><div class="ems">${[...new Set([h.icon,...HICON.map(x=>x[0]),'🧠','☀️','🌙','🚭','🌱'])].map(e=>`<button class="opt ${e===h.icon?'on':''}" data-hi="${e}">${e}</button>`).join('')}</div><button class="del" data-hdel>Hapus kebiasaan</button>`; openSheet(); }
+function openRes(id){ rEdit=id?JSON.parse(JSON.stringify(state.resolutions.find(x=>x.id===id))):{title:'',target:66,habitIds:[]}; drawRes(); openSheet(); }
+function drawRes(){ const r=rEdit; $('sheet').innerHTML=`<div class="shead"><input id="rTitle" aria-label="Nama resolusi" placeholder="Hidup lebih sehat" value="${esc(r.title)}"><button data-close aria-label="Tutup">✕</button></div><p class="sec">Target hari tuntas</p><div class="opts">${[21,30,66,90].map(n=>`<button class="opt ${r.target===n?'on':''}" data-rt="${n}">${n} hari</button>`).join('')}</div><p class="sec">Kebiasaan yang dihitung</p><div class="opts">${state.habits.map(h=>`<button class="opt ${r.habitIds.includes(h.id)?'on':''}" data-rh="${h.id}">${h.icon} ${esc(h.name)}</button>`).join('')}</div><button class="btn" data-rsave>Simpan</button>${r.id?'<button class="del" data-rdel>Hapus resolusi</button>':''}`; }
+function heat(){ const td=todayISO(); let d=weekStart(addDays(new Date(),-97)), out=''; while(iso(d)<=td){ out+='<div>'; for(let i=0;i<7;i++,d=addDays(d,1)){ const ds=iso(d); if(ds>td){ out+='<i style="opacity:0"></i>'; continue; } const e=state.habits.filter(h=>dueScheduled(h,ds)&&!isSkipped(h.id,ds)&&ds>=h.createdAt), f=state.habits.filter(h=>h.schedule.type==='flexible'&&isDone(h.id,ds)).length, n=e.filter(h=>isDone(h.id,ds)).length+f, k=e.length+f, r=k?n/k:0; out+=`<i title="${relDay(ds)}: ${n} dari ${k}" style="${r?`background:var(--${r<.4?'h1':r<.75?'h2':r<1?'h3':'brand'})`:''}"></i>`; } out+='</div>'; } return out; }
+function renderProg(){ const h=state.habits; let due=0,dn=0,d=addDays(new Date(),-1); for(let i=0;i<30;i++,d=addDays(d,-1)){ const ds=iso(d); h.forEach(x=>{ if(ds>=x.createdAt&&dueScheduled(x,ds)&&!isSkipped(x.id,ds)){ due++; if(isDone(x.id,ds)) dn++; } }); }
+  const best=h.reduce((m,x)=>{ const v=currentStreak(x); return v>m.v?{v,x}:m; },{v:0});
+  $('pBody').innerHTML=(h.length?`<div class="nums"><div><b>${due?Math.round(dn/due*100)+'%':'–'}</b><span class="sub">terjaga 30 hari terakhir</span></div><div><b>${best.v}</b><span class="sub">${best.x?(best.x.schedule.type==='flexible'?'minggu':'hari')+' beruntun, '+esc(best.x.name):'hari beruntun'}</span></div></div><h2>14 minggu terakhir</h2><div class="heat">${heat()}</div><p class="sub">Makin kuat warnanya, makin banyak yang tuntas.</p>`:'<p class="none">Progres muncul setelah kamu mencentang kebiasaan.</p>')+`<h2>Cadangan data</h2><p class="sub">Data hanya tersimpan di perangkat ini.</p><button class="btn line" data-exp>Ekspor data</button><button class="btn line" data-imp>Impor data</button>`; }
+
+function render(){ document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id==='p-'+tab)); $('nav').innerHTML=nav.map(([k,l,s])=>`<button data-tab="${k}" class="${tab===k?'on':''}">${s}${l}</button>`).join(''); renderHead(); renderBody(); renderHabits(); renderProg(); }
+
+/* ===== sentuhan ===== */
+const MILES={3:'3 hari beruntun',7:'Seminggu penuh',21:'21 hari beruntun',30:'Sebulan penuh',66:'66 hari beruntun',100:'100 hari beruntun'};
+function moveTo(ds){ sel=ds; if(qText&&!qOv.when) renderQ(); renderHead(); renderBody(); }
+document.addEventListener('click',e=>{ const b=e.target.closest('button,a'); if(!b||b.tagName==='A') return; const k=b.dataset, inSheet=!!b.closest('#sheet');
+  if(k.tab){ tab=k.tab; if(tab==='day') sel=todayISO(); render(); scrollTo(0,0); return; }
+  if('undo' in k){ state=JSON.parse(undo); save(); $('toast').classList.remove('on'); if(sh||hEdit) closeSheet(); else render(); return; }
+  if(k.day){ moveTo(k.day); return; }
+  if('month' in k){ monthOpen=!monthOpen; renderHead(); return; }
+  if(k.move){ const n=+k.move; if(monthOpen){ const d=parseISO(sel), x=new Date(d.getFullYear(),d.getMonth()+n,1), l=new Date(x.getFullYear(),x.getMonth()+1,0).getDate(); x.setDate(Math.min(d.getDate(),l)); moveTo(iso(x)); } else moveTo(shift(sel,n*7)); return; }
+  if(k.ex){ qText=k.ex; $('q').value=qText; renderQ(); renderBody(); return; }
+  if(b.id==='qx'){ resetQ(); $('q').focus(); return; }
+  if('qsave' in k){ saveQ(); return; } if('hsave' in k){ saveH(); return; }
+  if('close' in k){ closeSheet(); return; }
+  if(k.tag){ if(inSheet){ sh.panel=sh.panel===k.tag?null:k.tag; renderEvent(); } else { qPanel=qPanel===k.tag?null:k.tag; if(qPanel==='date') seedPick(qEv); renderQ(); } return; }
+  if('many' in k){ pick.many=!pick.many; inSheet?renderEvent():renderQ(); return; }
+  if(k.pm){ pick.m+=+k.pm; if(pick.m<0){pick.m=11;pick.y--;} if(pick.m>11){pick.m=0;pick.y++;} inSheet?renderEvent():renderQ(); return; }
+  if(k.p||k.pd||k.pw){ if(inSheet){ remember(); const t=target(); applyPanel(t,b); cleanEv(t); if(k.p&&/^[dr]/.test(k.p)) seedPick(t); if(!pick.many&&evType(t)==='multi') pick.many=true; if(!canScope(t)) sh.one=false; sh.ds=recurs(t)?nextOcc(t,t.date,40)||t.date:(datesOf(t)[0]||t.date); save(); render(); renderEvent(); }
+    else { const t=qEv; applyPanel(t,b); if(k.p&&/^d/.test(k.p)) seedPick(t); if(k.p==='notime') qOv.time={time:null,end:null}; else { qOv.when={}; WHEN.forEach(x=>{ if(t[x]!=null) qOv.when[x]=t[x]; }); } renderQ(); } return; }
+  if(k.ev){ openEvent(k.ev,k.evd||sel); return; }
+  if(k.tdone){ const t=evById(k.tdone); if(recurs(t)||evType(t)==='multi'){ const a=t.doneOn=t.doneOn||[], i=a.indexOf(sel); i<0?a.push(sel):a.splice(i,1); } else t.done=!t.done; save(); renderBody(); return; }
+  if(k.hdone){ const h=state.habits.find(x=>x.id===k.hdone), was=isDone(h.id,sel); toggleDone(h.id,sel); save(); renderBody(); renderHabits(); renderProg(); if(!was){ if(h.schedule.type==='flexible'){ if(weekCount(h,sel)===h.schedule.timesPerWeek) toast('Target minggu ini tercapai'); } else if(sel===todayISO()){ const v=currentStreak(h); if(MILES[v]) toast(MILES[v]+': '+h.name); } } return; }
+  if(k.hskip){ toggleSkip(k.hskip,sel); save(); renderBody(); return; }
+  if(k.restore){ const h=state.habits.find(x=>x.id===k.restore), g=restorableGap(h); if(!g||restoresLeft()<=0) return; remember(); g.forEach(d=>setDone(h.id,d,true)); (state.restores=state.restores||[]).push({id:newId('rs'),habitId:h.id,dates:g,ym:currentYM(),at:todayISO()}); commit('Rentetan '+h.name+' dipulihkan'); return; }
+  if(k.hab){ openHabit(k.hab); return; }
+  if('res' in k){ openRes(k.res); return; }
+  if('exp' in k){ exportData(); return; } if('imp' in k){ $('importer').click(); return; }
+  if(!inSheet) return;
+  if(k.one){ sh.one=k.one==='1'; sh.panel=null; renderEvent(); return; }
+  if(k.mv){ remember(); const n=+k.mv, t=target(), a=datesOf(t), sp=evType(t)==='span', tm=[t.time,t.end]; if(sp){ t.date=shift(t.date,n); t.endDate=shift(t.endDate,n); } else setDates(t,a.map(x=>shift(x,n)),false); [t.time,t.end]=tm; if(t.title){} const to=t.date; closeSheet(); sel=to; commit(`${t.title} dipindah ke ${dateText(t)}`); return; }
+  if('dup' in k){ remember(); const s=evById(sh.id), c=JSON.parse(JSON.stringify(s)); c.id=newId('t'); c.done=false; delete c.doneOn; if(sh.one) setDates(c,[sh.ds]); state.tasks.push(c); save(); render(); sh={id:c.id,ds:c.date,one:false,panel:'date'}; seedPick(c); renderEvent(); toast('Salinan dibuat, pilih tanggalnya',true); return; }
+  if(k.rm!=null){ remember(); evById(sh.id).remind=+k.rm; save(); renderEvent(); return; }
+  if('edel' in k){ remember(); const t=evById(sh.id), nm=t.title; if(sh.one){ const c=target(); state.tasks=state.tasks.filter(x=>x!==c); } else state.tasks=state.tasks.filter(x=>x.id!==t.id); closeSheet(); commit(nm+' dihapus'); return; }
+  const h=hEdit&&state.habits.find(x=>x.id===hEdit);
+  if(h){ if(k.hd){ remember(); const i=+k.hd; let a=h.schedule.type==='weekly'?h.schedule.days.slice():h.schedule.type==='daily'?[0,1,2,3,4,5,6]:[]; const j=a.indexOf(i); if(j<0) a.push(i); else if(a.length>1) a.splice(j,1); h.schedule=a.length===7?{type:'daily'}:{type:'weekly',days:a}; }
+    else if(k.hf){ remember(); h.schedule={type:'flexible',timesPerWeek:+k.hf}; } else if(k.hi){ h.icon=k.hi; }
+    else if('hdel' in k){ remember(); state.habits=state.habits.filter(x=>x!==h); state.resolutions.forEach(r=>r.habitIds=r.habitIds.filter(x=>x!==h.id)); closeSheet(); commit(h.name+' dihapus'); return; } else return; save(); render(); openHabit(h.id); return; }
+  if(rEdit){ rEdit.title=$('rTitle').value; if(k.rt) rEdit.target=+k.rt; else if(k.rh){ const i=rEdit.habitIds.indexOf(k.rh); i<0?rEdit.habitIds.push(k.rh):rEdit.habitIds.splice(i,1); }
+    else if('rsave' in k){ if(!rEdit.title.trim()){ $('rTitle').focus(); return; } remember(); const o=rEdit; o.title=o.title.trim(); if(o.id) state.resolutions=state.resolutions.map(x=>x.id===o.id?o:x); else state.resolutions.push({...o,id:newId('r'),createdAt:todayISO()}); closeSheet(); commit('Resolusi tersimpan'); return; }
+    else if('rdel' in k){ remember(); const id=rEdit.id; state.resolutions=state.resolutions.filter(x=>x.id!==id); closeSheet(); commit('Resolusi dihapus'); return; } drawRes(); }
+});
+$('scrim').addEventListener('click',closeSheet);
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&$('sheet').classList.contains('on')) closeSheet(); });
+document.addEventListener('change',e=>{ const x=e.target;
+  if(x.id==='pT'||x.id==='pE'){ const a=$('pT').value||null, b=a?$('pE').value||null:null; if(x.closest('#sheet')){ remember(); const t=target(); t.time=a; t.end=b; sh.ds=sh.ds||t.date; save(); render(); renderEvent(); } else { qOv.time={time:a,end:b}; renderQ(); } }
+  else if(x.id==='sTitle'&&sh){ const v=x.value.trim(); if(v){ const t=evById(sh.id); t.title=v; save(); render(); } }
+  else if(x.id==='sNote'&&sh){ evById(sh.id).note=x.value.trim(); save(); render(); }
+  else if(x.id==='hName'&&hEdit){ const v=x.value.trim(); if(v){ state.habits.find(h=>h.id===hEdit).name=v; save(); render(); } }
+  else if(x.id==='importer'){ if(x.files[0]) importData(x.files[0]); x.value=''; } });
+$('q').addEventListener('input',e=>{ const had=!!qText.trim(); qText=e.target.value; if(!qText.trim()) qOv={}; renderQ(); if(had!==!!qText.trim()) renderBody(); });
+$('q').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); saveQ(); } });
+$('hq').addEventListener('input',e=>{ hText=e.target.value; renderHq(); }); $('hq').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); saveH(); } });
+/* geser kiri/kanan: ganti hari, atau ganti minggu di deretan tanggal */
+let tx0=null; $('p-day').addEventListener('touchstart',e=>{ tx0=e.target.closest('input,#qv')?null:[e.touches[0].clientX,e.touches[0].clientY,!!e.target.closest('#dHead')]; },{passive:true});
+$('p-day').addEventListener('touchend',e=>{ if(!tx0) return; const dx=e.changedTouches[0].clientX-tx0[0], dy=e.changedTouches[0].clientY-tx0[1]; if(Math.abs(dx)>60&&Math.abs(dy)<45){ const n=dx<0?1:-1; if(tx0[2]&&monthOpen) $('dHead').querySelector(`[data-move="${n}"]`).click(); else moveTo(shift(sel,tx0[2]?n*7:n)); } tx0=null; },{passive:true});
+
+/* ===== mulai ===== */
+(function(){ const s=load(); if(s&&s.habits) state=s; ['tasks','resolutions','restores'].forEach(k=>state[k]=state[k]||[]); ['completions','skips'].forEach(k=>state[k]=state[k]||{}); render(); if(/[?&]tambah/.test(location.search)) $('q').focus(); })();
+let lastDay=todayISO(); const tick=()=>{ if(document.hidden) return; const t=todayISO(); if(t!==lastDay){ if(sel===lastDay) sel=t; lastDay=t; } if(tab==='day'&&!qText&&!sh) { renderHead(); renderBody(); } }; setInterval(tick,60000); document.addEventListener('visibilitychange',tick);
+if('serviceWorker' in navigator){ let r=false; const had=!!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange',()=>{ if(r||!had) return; r=true; location.reload(); }); addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(g=>g.update()).catch(()=>{})); }
+</script>
+</body>
+</html>
